@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>잔디 점검 기록 시스템</title>
+<style>
+  :root {
+    --green-deep: #1a3d2b;
+    --green-mid: #2d6a4f;
+    --green-light: #52b788;
+    --green-pale: #d8f3dc;
+    --sand: #f5ebe0;
+    --sand-dark: #e3d5ca;
+    --text: #1b1b1b;
+    --text-muted: #5c5c5c;
+    --white: #ffffff;
+    --danger: #c0392b;
+    --warn: #e67e22;
+    --good: #27ae60;
+    --border: #d0e8d8;
+    --radius: 10px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+    background: var(--sand);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  /* ─── Header ─── */
+  header {
+    background: var(--green-deep);
+    color: var(--white);
+    padding: 20px 24px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.18);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .header-left h1 {
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+  .header-left p {
+    font-size: 12px;
+    opacity: 0.65;
+    margin-top: 2px;
+  }
+  .header-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .btn-header {
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.25);
+    color: var(--white);
+    padding: 7px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn-header:hover { background: rgba(255,255,255,0.22); }
+  .btn-header.primary {
+    background: var(--green-light);
+    border-color: var(--green-light);
+    color: var(--white);
+    font-weight: 600;
+  }
+  .btn-header.primary:hover { background: #3fa372; }
+
+  /* ─── Nav Tabs ─── */
+  .tab-nav {
+    background: var(--green-deep);
+    border-top: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+    padding: 0 16px;
+  }
+  .tab-btn {
+    color: rgba(255,255,255,0.55);
+    background: none;
+    border: none;
+    padding: 11px 18px;
+    font-size: 13.5px;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    white-space: nowrap;
+    transition: color 0.15s, border-color 0.15s;
+    font-weight: 500;
+  }
+  .tab-btn.active {
+    color: var(--green-light);
+    border-bottom-color: var(--green-light);
+  }
+  .tab-btn:hover:not(.active) { color: rgba(255,255,255,0.85); }
+
+  /* ─── Page container ─── */
+  .page { display: none; padding: 20px 16px 80px; max-width: 720px; margin: 0 auto; }
+  .page.active { display: block; }
+
+  /* ─── Cards ─── */
+  .card {
+    background: var(--white);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    padding: 18px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+  }
+  .card-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--green-deep);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .card-title .icon {
+    width: 22px;
+    height: 22px;
+    background: var(--green-pale);
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+  }
+
+  /* ─── Form Elements ─── */
+  label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 5px;
+    margin-top: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  input[type=text], input[type=date], input[type=number], select, textarea {
+    width: 100%;
+    border: 1.5px solid var(--border);
+    border-radius: 7px;
+    padding: 9px 12px;
+    font-size: 14px;
+    font-family: inherit;
+    background: #fafafa;
+    color: var(--text);
+    transition: border-color 0.15s, box-shadow 0.15s;
+    outline: none;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--green-light);
+    box-shadow: 0 0 0 3px rgba(82,183,136,0.15);
+    background: var(--white);
+  }
+  textarea { resize: vertical; min-height: 70px; }
+
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+  /* ─── Measurement Row ─── */
+  .measure-block {
+    background: var(--green-pale);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .measure-block-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--green-mid);
+    margin-bottom: 8px;
+  }
+  .measure-inputs { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 8px; align-items: end; }
+  .measure-inputs label { margin-top: 0; }
+
+  /* ─── Status badges ─── */
+  .badge {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .badge-good { background: #d4edda; color: #155724; }
+  .badge-warn { background: #fff3cd; color: #856404; }
+  .badge-bad  { background: #f8d7da; color: #721c24; }
+
+  /* ─── Section separator ─── */
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin: 20px 0 10px;
+    padding-left: 2px;
+    border-left: 3px solid var(--green-light);
+    padding-left: 8px;
+  }
+
+  /* ─── Add Location Button ─── */
+  .btn-add {
+    width: 100%;
+    background: none;
+    border: 2px dashed var(--green-light);
+    color: var(--green-mid);
+    padding: 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: background 0.15s;
+  }
+  .btn-add:hover { background: var(--green-pale); }
+
+  /* ─── Primary Button ─── */
+  .btn-primary {
+    width: 100%;
+    background: var(--green-mid);
+    color: var(--white);
+    border: none;
+    padding: 13px;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s;
+    margin-top: 6px;
+  }
+  .btn-primary:hover { background: var(--green-deep); }
+
+  .btn-secondary {
+    width: 100%;
+    background: none;
+    color: var(--text-muted);
+    border: 1.5px solid var(--border);
+    padding: 11px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: background 0.15s;
+  }
+  .btn-secondary:hover { background: var(--sand); }
+
+  /* ─── Records List ─── */
+  .record-item {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: box-shadow 0.15s, border-color 0.15s;
+  }
+  .record-item:hover { box-shadow: 0 3px 12px rgba(0,0,0,0.09); border-color: var(--green-light); }
+  .record-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .record-date {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--green-deep);
+  }
+  .record-course {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+  .record-tags {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+  .tag {
+    background: var(--green-pale);
+    color: var(--green-deep);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+  .record-summary {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    margin-top: 6px;
+    line-height: 1.5;
+  }
+
+  /* ─── Empty State ─── */
+  .empty-state {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--text-muted);
+  }
+  .empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; }
+
+  /* ─── Detail View ─── */
+  .detail-section {
+    margin-bottom: 20px;
+  }
+  .detail-section h3 {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--green-mid);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .detail-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13.5px;
+  }
+  .detail-row:last-child { border-bottom: none; }
+  .detail-row .key { color: var(--text-muted); }
+  .detail-row .val { font-weight: 600; }
+
+  .measure-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin-top: 8px;
+  }
+  .measure-table th {
+    background: var(--green-pale);
+    color: var(--green-deep);
+    font-weight: 700;
+    padding: 7px 10px;
+    text-align: left;
+    font-size: 12px;
+  }
+  .measure-table td {
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .measure-table tr:last-child td { border-bottom: none; }
+
+  .issue-chip {
+    display: inline-block;
+    background: #fef3c7;
+    color: #92400e;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 4px;
+    margin: 3px 3px 3px 0;
+  }
+  .action-chip {
+    display: inline-block;
+    background: #dbeafe;
+    color: #1e40af;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 4px;
+    margin: 3px 3px 3px 0;
+  }
+
+  /* ─── Toast ─── */
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--green-deep);
+    color: var(--white);
+    padding: 11px 22px;
+    border-radius: 24px;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+    z-index: 999;
+    transition: transform 0.3s ease;
+    white-space: nowrap;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ─── Photo Upload ─── */
+  .photo-upload-area {
+    border: 2px dashed var(--green-light);
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: background 0.15s;
+    margin-top: 8px;
+    position: relative;
+  }
+  .photo-upload-area:hover { background: var(--green-pale); }
+  .photo-upload-area input[type=file] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+    border: none; padding: 0; background: none;
+  }
+  .photo-upload-area .upload-hint {
+    font-size: 13px;
+    color: var(--green-mid);
+    font-weight: 600;
+  }
+  .photo-upload-area .upload-hint span { font-size: 22px; display: block; margin-bottom: 6px; }
+  .photo-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .photo-thumb {
+    position: relative;
+    aspect-ratio: 1;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1.5px solid var(--border);
+  }
+  .photo-thumb img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+  }
+  .photo-thumb .photo-caption {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    background: rgba(0,0,0,0.55);
+    color: #fff;
+    font-size: 10px;
+    padding: 3px 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .photo-thumb .photo-del {
+    position: absolute; top: 4px; right: 4px;
+    background: rgba(0,0,0,0.55);
+    color: #fff;
+    border: none;
+    border-radius: 50%;
+    width: 20px; height: 20px;
+    font-size: 12px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  /* lightbox */
+  #lightbox {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.88);
+    z-index: 500;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+  }
+  #lightbox.open { display: flex; }
+  #lightbox img { max-width: 92vw; max-height: 80vh; border-radius: 8px; }
+  #lightbox p { color: #fff; font-size: 13px; margin-top: 10px; }
+  #lightbox-close {
+    position: absolute; top: 16px; right: 20px;
+    color: #fff; font-size: 28px; background: none; border: none; cursor: pointer;
+  }
+
+  /* ─── Export modal ─── */
+  #modal-backdrop {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 200;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  #modal-backdrop.open { display: flex; }
+  .modal-sheet {
+    background: var(--white);
+    border-radius: 18px 18px 0 0;
+    padding: 24px 20px 36px;
+    width: 100%;
+    max-width: 600px;
+  }
+  .modal-sheet h2 { font-size: 17px; margin-bottom: 16px; color: var(--green-deep); }
+  .modal-close {
+    float: right;
+    background: none;
+    border: none;
+    font-size: 22px;
+    cursor: pointer;
+    color: var(--text-muted);
+    margin-top: -4px;
+  }
+
+  /* ─── Responsive ─── */
+  @media (max-width: 480px) {
+    .row2, .row3 { grid-template-columns: 1fr; }
+    .measure-inputs { grid-template-columns: 1fr 1fr; }
+    .measure-inputs .notes-col { grid-column: span 2; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <h1>⛳ 잔디 점검 기록</h1>
+    <p>골프장 코스 컨디션 관리 시스템</p>
+  </div>
+  <div class="header-actions">
+    <button class="btn-header" onclick="openExport()">내보내기</button>
+  </div>
+</header>
+
+<div class="tab-nav">
+  <button class="tab-btn active" onclick="switchTab('new')">새 기록 입력</button>
+  <button class="tab-btn" onclick="switchTab('list')">기록 목록</button>
+</div>
+
+<!-- ══════════════════════════════ NEW RECORD ══════════════════════════════ -->
+<div class="page active" id="page-new">
+
+  <!-- 기본정보 -->
+  <div class="section-label">기본 정보</div>
+  <div class="card">
+    <div class="row2">
+      <div>
+        <label>방문 일자</label>
+        <input type="date" id="f-date">
+      </div>
+      <div>
+        <label>코스명</label>
+        <input type="text" id="f-course" placeholder="예: 비치코스, 파인코스">
+      </div>
+    </div>
+    <div>
+      <label>담당자</label>
+      <input type="text" id="f-inspector" placeholder="점검자 이름">
+    </div>
+    <div>
+      <label>날씨 / 기타 컨디션</label>
+      <input type="text" id="f-weather" placeholder="예: 맑음, 기온 24°C">
+    </div>
+  </div>
+
+  <!-- 티잉그라운드 -->
+  <div class="section-label">티잉그라운드</div>
+  <div class="card">
+    <div>
+      <label>전반적 현황</label>
+      <textarea id="tee-status" placeholder="밀도, 색상, 이종잔디 발생 여부 등"></textarea>
+    </div>
+    <div>
+      <label>주요 문제점</label>
+      <div id="tee-issues">
+        <div class="row2">
+          <label style="text-transform:none; font-size:13px; color:var(--text)"><input type="checkbox" value="이종잔디(켄터키블루그래스)"> 이종잔디(켄터키블루그래스)</label>
+          <label style="text-transform:none; font-size:13px; color:var(--text)"><input type="checkbox" value="이종잔디(버뮤다그래스)"> 이종잔디(버뮤다그래스)</label>
+          <label style="text-transform:none; font-size:13px; color:var(--text)"><input type="checkbox" value="이질층(토양수분 하방이동 불량)"> 이질층(배수불량)</label>
+          <label style="text-transform:none; font-size:13px; color:var(--text)"><input type="checkbox" value="밀도 불균일"> 밀도 불균일</label>
+          <label style="text-transform:none; font-size:13px; color:var(--text)"><input type="checkbox" value="보식지 미활착"> 보식지 미활착</label>
+          <label style="text-transform:none; font-size:13px; color:var(--text)"><input type="checkbox" value="라지패취"> 라지패취</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-label" style="margin-top:14px">측정값</div>
+    <div id="tee-measures">
+      <div class="measure-block">
+        <div class="measure-block-title">측정 지점 #1</div>
+        <div class="measure-inputs">
+          <div>
+            <label>지점명</label>
+            <input type="text" placeholder="예: 비치 #1 티">
+          </div>
+          <div>
+            <label>토양수분 %</label>
+            <input type="number" step="0.1" placeholder="25.9">
+          </div>
+          <div class="notes-col">
+            <label>뿌리길이 cm</label>
+            <input type="number" step="0.5" placeholder="8">
+          </div>
+        </div>
+      </div>
+    </div>
+    <button class="btn-add" onclick="addMeasureRow('tee-measures', '티')">+ 측정 지점 추가</button>
+
+    <div>
+      <label style="margin-top:14px">대책</label>
+      <textarea id="tee-actions" placeholder="갱신작업, 시비프로그램, 제초방법 등"></textarea>
+    </div>
+    <div>
+      <label style="margin-top:14px">현장 사진</label>
+      <div class="photo-upload-area" onclick="triggerPhotoUpload('tee-photos-input')">
+        <input type="file" id="tee-photos-input" accept="image/*" multiple onchange="handlePhotoUpload(event,'tee')">
+        <div class="upload-hint"><span>📷</span>사진 추가 (여러 장 선택 가능)</div>
+      </div>
+      <div class="photo-grid" id="tee-photo-grid"></div>
+    </div>
+  </div>
+
+  <!-- 페어웨이/러프 -->
+  <div class="section-label">페어웨이 / 러프</div>
+  <div class="card">
+    <div>
+      <label>전반적 현황</label>
+      <textarea id="fw-status" placeholder="코스별 잔디 밀도, 색상 차이, 잡초 발생 여부 등"></textarea>
+    </div>
+    <div>
+      <label>주요 문제점</label>
+      <div class="row2">
+        <label style="text-transform:none; font-size:13px; color:var(--text)"><input type="checkbox" value="갯잔디 발생"> 갯잔디 발생</label>
+        <label style="text-transform:none; font-size:13px; color:var(--text)"><input type="checkbox" value="버뮤다그래스 발생"> 버뮤다그래스 발생</label>
+        <label style="text-transform:none; font-size:13px; color:var(--text)"><input type="checkbox" value="라지패취"> 라지패취</label>
+        <label style="text-transform:none; font-size:13px; color:var(--text)"><input type="checkbox" value="이질층(배수불량)"> 이질층(배수불량)</label>
+        <label style="text-transform:none; font-size:13px; color:var(--text)"><input type="checkbox" value="건조피해(러프)"> 건조피해(러프)</label>
+        <label style="text-transform:none; font-size:13px; color:var(--text)"><input type="checkbox" value="밀도 불균일"> 밀도 불균일</label>
+      </div>
+    </div>
+
+    <div class="section-label" style="margin-top:14px">측정값</div>
+    <div id="fw-measures">
+      <div class="measure-block">
+        <div class="measure-block-title">측정 지점 #1</div>
+        <div class="measure-inputs">
+          <div>
+            <label>지점명</label>
+            <input type="text" placeholder="예: 비치 #3 페어웨이">
+          </div>
+          <div>
+            <label>토양수분 %</label>
+            <input type="number" step="0.1">
+          </div>
+          <div class="notes-col">
+            <label>뿌리길이 cm</label>
+            <input type="number" step="0.5">
+          </div>
+        </div>
+      </div>
+    </div>
+    <button class="btn-add" onclick="addMeasureRow('fw-measures', '페어웨이/러프')">+ 측정 지점 추가</button>
+
+    <div>
+      <label style="margin-top:14px">대책</label>
+      <textarea id="fw-actions" placeholder="시비, 갱신, 배토, 제초 등"></textarea>
+    </div>
+    <div>
+      <label style="margin-top:14px">현장 사진</label>
+      <div class="photo-upload-area" onclick="triggerPhotoUpload('fw-photos-input')">
+        <input type="file" id="fw-photos-input" accept="image/*" multiple onchange="handlePhotoUpload(event,'fw')">
+        <div class="upload-hint"><span>📷</span>사진 추가 (여러 장 선택 가능)</div>
+      </div>
+      <div class="photo-grid" id="fw-photo-grid"></div>
+    </div>
+  </div>
+
+  <!-- 그린 -->
+  <div class="section-label">그린 / 그린 주변</div>
+  <div class="card">
+    <div>
+      <label>전반적 현황</label>
+      <textarea id="green-status" placeholder="그린 밀도, 색상, 보식부분 활착 여부, 잡초 현황 등"></textarea>
+    </div>
+    <div>
+      <label>주요 문제점</label>
+      <div class="row2">
+        <label style="text-transform:none; font-size:13px; color:var(--text)"><input type="checkbox" value="새포아 침입"> 새포아 침입</label>
+        <label style="text-transform:none; font-size:13px; color:var(--text)"><input type="checkbox" value="보식지 미활착"> 보식지 미활착</label>
+        <label style="text-transform:none; font-size:13px; color:var(--text)"><input type="checkbox" value="그린상토 투수불량"> 그린상토 투수불량</label>
+        <label style="text-transform:none; font-size:13px; color:var(--text)"><input type="checkbox" value="그린칼라 이종잔디"> 그린칼라 이종잔디</label>
+        <label style="text-transform:none; font-size:13px; color:var(--text)"><input type="checkbox" value="답압피해"> 답압피해</label>
+        <label style="text-transform:none; font-size:13px; color:var(--text)"><input type="checkbox" value="밀도 저하"> 밀도 저하</label>
+      </div>
+    </div>
+
+    <div class="section-label" style="margin-top:14px">측정값</div>
+    <div id="green-measures">
+      <div class="measure-block">
+        <div class="measure-block-title">측정 지점 #1</div>
+        <div class="measure-inputs">
+          <div>
+            <label>지점명</label>
+            <input type="text" placeholder="예: 비치 #2 그린 양호지">
+          </div>
+          <div>
+            <label>토양수분 %</label>
+            <input type="number" step="0.1">
+          </div>
+          <div class="notes-col">
+            <label>뿌리길이 cm</label>
+            <input type="number" step="0.5">
+          </div>
+        </div>
+      </div>
+    </div>
+    <button class="btn-add" onclick="addMeasureRow('green-measures', '그린')">+ 측정 지점 추가</button>
+
+    <div>
+      <label style="margin-top:14px">대책</label>
+      <textarea id="green-actions" placeholder="보식지 특별관리, 포아박사 처리, 그린갱신 등"></textarea>
+    </div>
+    <div>
+      <label style="margin-top:14px">현장 사진</label>
+      <div class="photo-upload-area" onclick="triggerPhotoUpload('green-photos-input')">
+        <input type="file" id="green-photos-input" accept="image/*" multiple onchange="handlePhotoUpload(event,'green')">
+        <div class="upload-hint"><span>📷</span>사진 추가 (여러 장 선택 가능)</div>
+      </div>
+      <div class="photo-grid" id="green-photo-grid"></div>
+    </div>
+  </div>
+
+  <!-- 기타 -->
+  <div class="section-label">종합 의견</div>
+  <div class="card">
+    <div>
+      <label>종합 평가 및 특이사항</label>
+      <textarea id="f-memo" placeholder="이번 방문 전반적인 의견, 다음 방문 시 확인 사항 등" rows="4"></textarea>
+    </div>
+    <div>
+      <label>다음 방문 예정일</label>
+      <input type="date" id="f-next-visit">
+    </div>
+  </div>
+
+  <button class="btn-primary" onclick="saveRecord()">✔ 기록 저장</button>
+  <button class="btn-secondary" onclick="clearForm()">초기화</button>
+
+</div>
+
+<!-- ══════════════════════════════ LIST ══════════════════════════════ -->
+<div class="page" id="page-list">
+  <div class="section-label">저장된 점검 기록</div>
+  <div id="record-list-container"></div>
+</div>
+
+<!-- ══════════════════════════════ DETAIL ══════════════════════════════ -->
+<div class="page" id="page-detail">
+  <button class="btn-secondary" style="margin-bottom:12px" onclick="backToList()">← 목록으로</button>
+  <div id="detail-content"></div>
+</div>
+
+<!-- ══════════════════════════════ LIGHTBOX ══════════════════════════════ -->
+<div id="lightbox" onclick="closeLightbox()">
+  <button id="lightbox-close" onclick="closeLightbox()">×</button>
+  <img id="lightbox-img" src="" alt="">
+  <p id="lightbox-caption"></p>
+</div>
+
+<!-- ══════════════════════════════ MODAL ══════════════════════════════ -->
+<div id="modal-backdrop" onclick="closeExport()">
+  <div class="modal-sheet" onclick="event.stopPropagation()">
+    <button class="modal-close" onclick="closeExport()">×</button>
+    <h2>📤 데이터 내보내기</h2>
+    <button class="btn-primary" onclick="exportJSON()">JSON 파일로 저장</button>
+    <button class="btn-secondary" onclick="exportText()">텍스트 보고서로 복사</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ─── Supabase config ──────────────────────────────────────
+const SB_URL = 'https://wecsemcnuzsvwocmfqhi.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndlY3NlbWNudXpzdndvY21mcWhpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEzNzg0MTMsImV4cCI6MjA5Njk1NDQxM30.FWIJOB4OxjvC28eboBRXR0WJdr66YWYIt4ajEL6w5fU';
+
+const sb = {
+  headers: { 'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', 'Prefer': 'return=representation' },
+  async get(table, query='') {
+    const res = await fetch(`${SB_URL}/rest/v1/${table}?${query}&order=created_at.desc`, { headers: this.headers });
+    if (!res.ok) throw new Error(await res.text());
+    return res.json();
+  },
+  async post(table, body) {
+    const res = await fetch(`${SB_URL}/rest/v1/${table}`, { method: 'POST', headers: this.headers, body: JSON.stringify(body) });
+    if (!res.ok) throw new Error(await res.text());
+    return res.json();
+  },
+  async delete(table, id) {
+    const res = await fetch(`${SB_URL}/rest/v1/${table}?id=eq.${id}`, { method: 'DELETE', headers: this.headers });
+    if (!res.ok) throw new Error(await res.text());
+  }
+};
+
+// ─── In-memory records cache ──────────────────────────────
+let recordsCache = [];
+
+// ─── Tab switching ────────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + tab).classList.add('active');
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    if (b.textContent.includes(tab === 'new' ? '새 기록' : '기록 목록')) b.classList.add('active');
+  });
+  if (tab === 'list') renderList();
+}
+
+// ─── Measure row add ─────────────────────────────────────
+function addMeasureRow(containerId) {
+  const container = document.getElementById(containerId);
+  const count = container.querySelectorAll('.measure-block').length + 1;
+  const block = document.createElement('div');
+  block.className = 'measure-block';
+  block.innerHTML = `
+    <div class="measure-block-title">측정 지점 #${count}</div>
+    <div class="measure-inputs">
+      <div><label>지점명</label><input type="text" placeholder="지점 이름"></div>
+      <div><label>토양수분 %</label><input type="number" step="0.1"></div>
+      <div class="notes-col"><label>뿌리길이 cm</label><input type="number" step="0.5"></div>
+    </div>`;
+  container.appendChild(block);
+}
+
+// ─── Photo state ──────────────────────────────────────────
+const photoState = { tee: [], fw: [], green: [] };
+
+function handlePhotoUpload(event, section) {
+  const files = Array.from(event.target.files);
+  const grid = document.getElementById(section + '-photo-grid');
+  files.forEach(file => {
+    // compress before storing
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const MAX = 1200;
+      let w = img.width, h = img.height;
+      if (w > MAX) { h = h * MAX / w; w = MAX; }
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+      URL.revokeObjectURL(url);
+      const name = file.name;
+      const idx = photoState[section].length;
+      photoState[section].push({ dataUrl, name });
+      const div = document.createElement('div');
+      div.className = 'photo-thumb';
+      div.innerHTML = `
+        <img src="${dataUrl}" alt="${name}" onclick="openLightbox(this.src,'${name.replace(/'/g,"\\'")}')">
+        <div class="photo-caption">${name}</div>
+        <button class="photo-del" onclick="removePhoto('${section}',${idx},this)">×</button>`;
+      grid.appendChild(div);
+    };
+    img.src = url;
+  });
+  event.target.value = '';
+}
+
+function removePhoto(section, idx, btn) {
+  photoState[section][idx] = null;
+  btn.closest('.photo-thumb').remove();
+}
+
+function openLightbox(src, caption) {
+  document.getElementById('lightbox-img').src = src;
+  document.getElementById('lightbox-caption').textContent = caption;
+  document.getElementById('lightbox').classList.add('open');
+}
+function closeLightbox() { document.getElementById('lightbox').classList.remove('open'); }
+
+// ─── Collect form data ────────────────────────────────────
+function collectMeasures(containerId) {
+  return Array.from(document.querySelectorAll(`#${containerId} .measure-block`)).map(b => {
+    const inputs = b.querySelectorAll('input');
+    return { location: inputs[0].value, moisture: inputs[1].value, rootLength: inputs[2].value };
+  }).filter(m => m.location);
+}
+function collectChecks(sectionId) {
+  return Array.from(document.querySelectorAll(`#${sectionId} input[type=checkbox]:checked`)).map(c => c.value);
+}
+
+async function saveRecord() {
+  const date = document.getElementById('f-date').value;
+  if (!date) { showToast('날짜를 입력해주세요'); return; }
+
+  // Build payload for Supabase (snake_case columns)
+  const payload = {
+    date,
+    course:      document.getElementById('f-course').value || null,
+    inspector:   document.getElementById('f-inspector').value || null,
+    weather:     document.getElementById('f-weather').value || null,
+    next_visit:  document.getElementById('f-next-visit').value || null,
+    memo:        document.getElementById('f-memo').value || null,
+    tee: {
+      status:   document.getElementById('tee-status').value,
+      issues:   collectChecks('tee-issues'),
+      measures: collectMeasures('tee-measures'),
+      actions:  document.getElementById('tee-actions').value,
+      photos:   photoState.tee.filter(Boolean)
+    },
+    fairway: {
+      status:   document.getElementById('fw-status').value,
+      issues:   Array.from(document.querySelectorAll('#page-new .card:nth-of-type(3) input[type=checkbox]:checked')).map(c=>c.value),
+      measures: collectMeasures('fw-measures'),
+      actions:  document.getElementById('fw-actions').value,
+      photos:   photoState.fw.filter(Boolean)
+    },
+    green: {
+      status:   document.getElementById('green-status').value,
+      issues:   Array.from(document.querySelectorAll('#page-new .card:nth-of-type(5) input[type=checkbox]:checked')).map(c=>c.value),
+      measures: collectMeasures('green-measures'),
+      actions:  document.getElementById('green-actions').value,
+      photos:   photoState.green.filter(Boolean)
+    }
+  };
+
+  // Show saving state
+  const btn = document.querySelector('.btn-primary');
+  btn.textContent = '저장 중…'; btn.disabled = true;
+
+  try {
+    const [saved] = await sb.post('inspections', payload);
+    recordsCache.unshift(saved);
+    showToast('✔ Supabase에 저장되었습니다');
+    clearForm();
+    switchTab('list');
+  } catch(e) {
+    console.error(e);
+    showToast('❌ 저장 실패: ' + e.message);
+  } finally {
+    btn.textContent = '✔ 기록 저장'; btn.disabled = false;
+  }
+}
+
+function clearForm() {
+  document.querySelectorAll('#page-new input, #page-new textarea').forEach(el => {
+    if (el.type === 'checkbox') el.checked = false;
+    else if (el.type !== 'file') el.value = '';
+  });
+  photoState.tee = []; photoState.fw = []; photoState.green = [];
+  ['tee-photo-grid','fw-photo-grid','green-photo-grid'].forEach(id => { document.getElementById(id).innerHTML = ''; });
+  ['tee-measures','fw-measures','green-measures'].forEach(id => {
+    const c = document.getElementById(id);
+    c.querySelectorAll('.measure-block').forEach((b,i)=>{ if(i>0) b.remove(); });
+    c.querySelectorAll('input').forEach(i=>{ if(i.type!=='checkbox') i.value=''; });
+  });
+  document.getElementById('f-date').value = new Date().toISOString().slice(0,10);
+}
+
+// ─── List rendering ───────────────────────────────────────
+async function renderList() {
+  const container = document.getElementById('record-list-container');
+  container.innerHTML = `<div class="empty-state"><div class="icon" style="font-size:28px">⏳</div><p>기록을 불러오는 중…</p></div>`;
+
+  try {
+    recordsCache = await sb.get('inspections', 'select=id,date,course,inspector,memo,tee,fairway,green,created_at');
+  } catch(e) {
+    container.innerHTML = `<div class="empty-state"><div class="icon">⚠️</div><p>불러오기 실패<br><small>${e.message}</small></p></div>`;
+    return;
+  }
+
+  if (!recordsCache.length) {
+    container.innerHTML = `<div class="empty-state"><div class="icon">📋</div><p>저장된 기록이 없습니다.<br>새 기록 입력 탭에서 첫 점검 기록을 입력하세요.</p></div>`;
+    return;
+  }
+
+  container.innerHTML = recordsCache.map(r => {
+    const allIssues = [...(r.tee?.issues||[]), ...(r.fairway?.issues||[]), ...(r.green?.issues||[])];
+    const photoCount = (r.tee?.photos?.length||0) + (r.fairway?.photos?.length||0) + (r.green?.photos?.length||0);
+    const tags = [
+      r.tee?.measures?.length      && `티 ${r.tee.measures.length}지점`,
+      r.fairway?.measures?.length  && `페어웨이 ${r.fairway.measures.length}지점`,
+      r.green?.measures?.length    && `그린 ${r.green.measures.length}지점`,
+      photoCount                   && `📷 ${photoCount}장`
+    ].filter(Boolean);
+    return `
+    <div class="record-item" onclick="viewDetail(${r.id})">
+      <div class="record-meta">
+        <div>
+          <div class="record-date">${r.date.replace(/-/g,'. ')}</div>
+          <div class="record-course">${r.course||'코스 미기입'}${r.inspector?' · '+r.inspector:''}</div>
+        </div>
+        <span class="badge ${allIssues.length>3?'badge-bad':allIssues.length>0?'badge-warn':'badge-good'}">${allIssues.length>0?'문제 '+allIssues.length+'건':'이상없음'}</span>
+      </div>
+      <div class="record-tags">${tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+      ${r.memo?`<div class="record-summary">${r.memo.slice(0,80)}${r.memo.length>80?'…':''}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+// ─── Detail view ─────────────────────────────────────────
+async function viewDetail(id) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-detail').classList.add('active');
+  document.getElementById('detail-content').innerHTML = `<div class="empty-state"><div class="icon" style="font-size:28px">⏳</div><p>불러오는 중…</p></div>`;
+
+  let record = recordsCache.find(r=>r.id===id);
+  if (!record) {
+    try { [record] = await sb.get('inspections', `id=eq.${id}&select=*`); } catch(e) { return; }
+  } else {
+    // fetch full record with photos embedded in tee/fairway/green jsonb — already there
+  }
+
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-detail').classList.add('active');
+
+  const measureTable = (measures) => {
+    if (!measures || !measures.length) return '<p style="color:var(--text-muted);font-size:13px">측정값 없음</p>';
+    return `<table class="measure-table">
+      <thead><tr><th>지점</th><th>토양수분 %</th><th>뿌리길이 cm</th></tr></thead>
+      <tbody>${measures.map(m => `<tr><td>${m.location}</td><td>${m.moisture || '-'}</td><td>${m.rootLength || '-'}</td></tr>`).join('')}</tbody>
+    </table>`;
+  };
+
+  const chips = (arr, cls) => arr && arr.length ? arr.map(i => `<span class="${cls}">${i}</span>`).join('') : '<span style="color:var(--text-muted);font-size:13px">없음</span>';
+
+  const photoGrid = (photos) => {
+    if (!photos || !photos.length) return '';
+    return `<div style="margin-top:12px"><b style="font-size:12px;color:var(--green-mid)">현장 사진 (${photos.length}장)</b>
+      <div class="photo-grid" style="margin-top:6px">${photos.map(p => `
+        <div class="photo-thumb">
+          <img src="${p.dataUrl}" alt="${p.name}" onclick="openLightbox('${p.dataUrl}','${p.name}')">
+          <div class="photo-caption">${p.name}</div>
+        </div>`).join('')}
+      </div></div>`;
+  };
+
+  document.getElementById('detail-content').innerHTML = `
+    <div class="card">
+      <div class="card-title"><span class="icon">📅</span>방문 정보</div>
+      <div class="detail-row"><span class="key">방문일</span><span class="val">${record.date}</span></div>
+      <div class="detail-row"><span class="key">코스</span><span class="val">${record.course || '-'}</span></div>
+      <div class="detail-row"><span class="key">점검자</span><span class="val">${record.inspector || '-'}</span></div>
+      <div class="detail-row"><span class="key">날씨</span><span class="val">${record.weather || '-'}</span></div>
+      ${record.next_visit ? `<div class="detail-row"><span class="key">다음 방문 예정</span><span class="val">${record.next_visit}</span></div>` : ''}
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">🏌️</span>티잉그라운드</div>
+      ${record.tee?.status ? `<p style="font-size:13.5px;color:var(--text-muted);margin-bottom:10px">${record.tee.status}</p>` : ''}
+      <div style="margin-bottom:10px"><b style="font-size:12px;color:var(--green-mid)">문제점</b><br>${chips(record.tee?.issues, 'issue-chip')}</div>
+      ${measureTable(record.tee?.measures)}
+      ${record.tee?.actions ? `<div style="margin-top:12px"><b style="font-size:12px;color:var(--green-mid)">대책</b><br>${chips(record.tee.actions.split('\n').filter(Boolean), 'action-chip')}</div>` : ''}
+      ${photoGrid(record.tee?.photos)}
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">🌿</span>페어웨이 / 러프</div>
+      ${record.fairway?.status ? `<p style="font-size:13.5px;color:var(--text-muted);margin-bottom:10px">${record.fairway.status}</p>` : ''}
+      <div style="margin-bottom:10px"><b style="font-size:12px;color:var(--green-mid)">문제점</b><br>${chips(record.fairway?.issues, 'issue-chip')}</div>
+      ${measureTable(record.fairway?.measures)}
+      ${record.fairway?.actions ? `<div style="margin-top:12px"><b style="font-size:12px;color:var(--green-mid)">대책</b><br>${chips(record.fairway.actions.split('\n').filter(Boolean), 'action-chip')}</div>` : ''}
+      ${photoGrid(record.fairway?.photos)}
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">🟢</span>그린 / 그린 주변</div>
+      ${record.green?.status ? `<p style="font-size:13.5px;color:var(--text-muted);margin-bottom:10px">${record.green.status}</p>` : ''}
+      <div style="margin-bottom:10px"><b style="font-size:12px;color:var(--green-mid)">문제점</b><br>${chips(record.green?.issues, 'issue-chip')}</div>
+      ${measureTable(record.green?.measures)}
+      ${record.green?.actions ? `<div style="margin-top:12px"><b style="font-size:12px;color:var(--green-mid)">대책</b><br>${chips(record.green.actions.split('\n').filter(Boolean), 'action-chip')}</div>` : ''}
+      ${photoGrid(record.green?.photos)}
+    </div>
+
+    ${record.memo ? `<div class="card"><div class="card-title"><span class="icon">📝</span>종합 의견</div><p style="font-size:13.5px;line-height:1.7">${record.memo}</p></div>` : ''}
+
+    <button class="btn-secondary" style="color:var(--danger);border-color:var(--danger)" onclick="deleteRecord(${record.id})">이 기록 삭제</button>
+  `;
+}
+
+function backToList() {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-list').classList.add('active');
+}
+
+async function deleteRecord(id) {
+  if (!confirm('이 기록을 삭제할까요?')) return;
+  try {
+    await sb.delete('inspections', id);
+    recordsCache = recordsCache.filter(r => r.id !== id);
+    showToast('삭제되었습니다');
+    backToList();
+    renderList();
+  } catch(e) {
+    showToast('❌ 삭제 실패: ' + e.message);
+  }
+}
+
+// ─── Export / Import ─────────────────────────────────────
+function openExport() { document.getElementById('modal-backdrop').classList.add('open'); }
+function closeExport() { document.getElementById('modal-backdrop').classList.remove('open'); }
+
+async function exportJSON() {
+  try {
+    const all = await sb.get('inspections', 'select=*');
+    const blob = new Blob([JSON.stringify(all, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `잔디점검기록_${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+    closeExport();
+  } catch(e) { showToast('❌ 내보내기 실패'); }
+}
+
+async function exportText() {
+  const records = recordsCache.length ? recordsCache : await sb.get('inspections','select=*');
+  if (!records.length) { showToast('저장된 기록이 없습니다'); return; }
+  const text = records.map(r => {
+    const lines = [
+      `=== 잔디 점검 보고서 ===`,
+      `방문일: ${r.date} | 코스: ${r.course||'-'} | 점검자: ${r.inspector||'-'}`,
+      `날씨: ${r.weather||'-'}`,
+      ``,
+      `[티잉그라운드]`,
+      r.tee?.status || '',
+      r.tee?.issues?.length ? `문제: ${r.tee.issues.join(', ')}` : '',
+      r.tee?.measures?.map(m => `  ${m.location}: 수분 ${m.moisture}%, 뿌리 ${m.rootLength}cm`).join('\n') || '',
+      r.tee?.actions ? `대책: ${r.tee.actions}` : '',
+      ``,
+      `[페어웨이/러프]`,
+      r.fairway?.status || '',
+      r.fairway?.issues?.length ? `문제: ${r.fairway.issues.join(', ')}` : '',
+      r.fairway?.measures?.map(m => `  ${m.location}: 수분 ${m.moisture}%, 뿌리 ${m.rootLength}cm`).join('\n') || '',
+      r.fairway?.actions ? `대책: ${r.fairway.actions}` : '',
+      ``,
+      `[그린/그린 주변]`,
+      r.green?.status || '',
+      r.green?.issues?.length ? `문제: ${r.green.issues.join(', ')}` : '',
+      r.green?.measures?.map(m => `  ${m.location}: 수분 ${m.moisture}%, 뿌리 ${m.rootLength}cm`).join('\n') || '',
+      r.green?.actions ? `대책: ${r.green.actions}` : '',
+      ``,
+      r.memo ? `종합의견: ${r.memo}` : '',
+      r.next_visit ? `다음 방문 예정: ${r.next_visit}` : '',
+    ];
+    return lines.filter(l => l !== undefined).join('\n');
+  }).join('\n\n' + '='.repeat(40) + '\n\n');
+  navigator.clipboard.writeText(text).then(() => { showToast('클립보드에 복사되었습니다'); closeExport(); });
+}
+
+// ─── Toast ───────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ─── Init ────────────────────────────────────────────────
+document.getElementById('f-date').value = new Date().toISOString().slice(0,10);
+</script>
+</body>
+</html>
